@@ -42,12 +42,11 @@ run_mcmc_inference_v1 <- function(demography_input,
   
   epidemic_1 <- unique(subtype_season$subtype)[1]
   
-  susceptibility_vec_1 <- fcn_assign_ages(initial_parameters[2],
-                                          initial_parameters[3],
-                                          initial_parameters[4],
-                                          Age_Groups_Names)
+  susceptibility_vec_1 <- fcn_assign_ages(list_values_broad_age_groups = c(initial_parameters[2],
+                                                                           initial_parameters[3],
+                                                                           initial_parameters[4]))
   
-  care_rate_df_1 <- data.frame(broad_age = rep(x = Broad_Ages_Names, times = 2),
+  care_rate_df_1 <- data.frame(broad_age = rep(x = List_Broad_Age_Groups_Names, times = 2),
                                risk_level = rep(c('low', 'high'), each = 3),
                                primary_care = initial_parameters[6:11],
                                secondary_care = initial_parameters[12:17])
@@ -77,12 +76,11 @@ run_mcmc_inference_v1 <- function(demography_input,
     
     epidemic_2 <- unique(subtype_season$subtype)[2]
     
-    susceptibility_vec_2 <- fcn_assign_ages(initial_parameters[2 + n_pars_per_subtype],
-                                            initial_parameters[3 + n_pars_per_subtype],
-                                            initial_parameters[4 + n_pars_per_subtype],
-                                            Age_Groups_Names)
+    susceptibility_vec_2 <-  fcn_assign_ages(list_values_broad_age_groups = c(initial_parameters[2 + n_pars_per_subtype],
+                                                                              initial_parameters[3 + n_pars_per_subtype],
+                                                                              initial_parameters[4 + n_pars_per_subtype]))
     
-    care_rate_df_2 <- data.frame(broad_age = rep(x = Broad_Ages_Names, times = 2),
+    care_rate_df_2 <- data.frame(broad_age = rep(x = List_Broad_Age_Groups_Names, times = 2),
                                  risk_level = rep(c('low','high'), each = 3),
                                  primary_care = initial_parameters[6:11 + n_pars_per_subtype],
                                  secondary_care = initial_parameters[12:17 + n_pars_per_subtype])
@@ -108,7 +106,7 @@ run_mcmc_inference_v1 <- function(demography_input,
   # Pivot observed data longer
   observed_data <- melt(epidemic_dt, 
                         measure.vars = c('primary_care', 'secondary_care'),
-                        variable.name = 'setting', 
+                        variable.name = 'setting',
                         value.name = 'observations')
   
   ## Shift observations by the care delays
@@ -237,7 +235,7 @@ run_mcmc_inference_v1 <- function(demography_input,
       MODELLED_EPI <- epi_data_1[[2]] %>% dplyr::rename(c("expected_cases" = "expected_visits"))
       
     }
-
+    
     
     # Merge with observed data
     time_series_joint <- merge(MODELLED_EPI, 
@@ -477,7 +475,7 @@ run_mcmc_inference_v1 <- function(demography_input,
       
       repeat {
         valid <- FALSE
-        while (!valid){
+        while (!valid) {
           repeat {
             R0_1 <- rnorm(1, mean = r0_mean, sd = r0_sd)
             if (R0_1 >= min_r0 && R0_1 <= max_r0) break
@@ -490,11 +488,10 @@ run_mcmc_inference_v1 <- function(demography_input,
           }
           
           # susc_1 <- rbeta(3, shape1_susc, shape2_susc)
-          
-          trans_1 <- R0_func(susceptibility = fcn_assign_ages(initial_parameters[2],
-                                                              initial_parameters[3],
-                                                              initial_parameters[4], 
-                                                              Age_Groups_Names),
+
+          trans_1 <- R0_func(susceptibility = fcn_assign_ages(list_values_broad_age_groups = c(initial_parameters[2],
+                                                                                               initial_parameters[3],
+                                                                                               initial_parameters[4])),
                              inf_period = epid_periods_input[2],
                              beta_in = 1,
                              cm_in = cm_input,
@@ -507,10 +504,9 @@ run_mcmc_inference_v1 <- function(demography_input,
             
             # susc_2 <- rbeta(3, shape1_susc, shape2_susc)
             
-            trans_2 <- R0_func(susceptibility = fcn_assign_ages(initial_parameters[2],
-                                                                initial_parameters[3],
-                                                                initial_parameters[4], 
-                                                                Age_Groups_Names),
+            trans_2 <- R0_func(susceptibility = fcn_assign_ages(list_values_broad_age_groups = c(initial_parameters[2 + n_pars_per_subtype],
+                                                                                                 initial_parameters[3 + n_pars_per_subtype],
+                                                                                                 initial_parameters[4 + n_pars_per_subtype])),
                                inf_period = epid_periods_input[2],
                                beta_in = 1,
                                cm_in = cm_input,

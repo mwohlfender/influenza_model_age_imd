@@ -46,9 +46,8 @@ cm <- readRDS(.args[1])
 #### POPULATION DATA ####
 
 imd_age_pop <- readRDS(.args[2])
-broad_ages <- data.table(
-  age_grp = unique(imd_age_pop$age_grp),
-  age_group = fcn_assign_ages('[0,18)','[18,65)','[65,Inf)', unique(imd_age_pop$age_grp)))
+broad_ages <- data.table(age_grp = unique(imd_age_pop$age_grp),
+                         age_group = fcn_assign_ages(list_values_broad_age_groups =  c("[0,18)", "[18,65)", "[65,Inf)")))
 broad_age_pop <- imd_age_pop %>%
   left_join(broad_ages, by = 'age_grp') %>%
   group_by(age_group) %>%

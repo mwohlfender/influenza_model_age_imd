@@ -421,10 +421,9 @@ pb <- txtProgressBar(min = 1, max = nrow(prior_values), style = 3)
 for(i in 1:nrow(prior_values)){
 
   prior_values$transmissibility[i] <- R0_func(
-    susceptibility    = fcn_assign_ages(prior_values$c_susc_samples[i],
-                                        prior_values$a_susc_samples[i], 
-                                        prior_values$oa_susc_samples[i],
-                                        age_labels),
+    susceptibility    = fcn_assign_ages(list_values_broad_age_groups = c(prior_values$c_susc_samples[i],
+                                                                         prior_values$a_susc_samples[i],
+                                                                         prior_values$oa_susc_samples[i])),
     inf_period        = epid_periods[2],
     beta_in           = 1,
     cm_in             = cm_input,

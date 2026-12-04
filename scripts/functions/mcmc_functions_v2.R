@@ -43,7 +43,7 @@ run_mcmc_inference_v2 <- function(demography_input,
   #### PARAMETERS: EPIDEMIC 1 ####
   epidemic_1 <- unique(subtype_season$subtype)[1]
   
-  care_rate_df_1 <- data.frame(broad_age = rep(x = Broad_Ages_Names, times = 2),
+  care_rate_df_1 <- data.frame(broad_age = rep(x = List_Broad_Age_Groups_Names, times = 2),
                                risk_level = rep(c('low', 'high'), each = 3),
                                primary_care = initial_parameters[6:11],
                                secondary_care = initial_parameters[12:17])
@@ -73,7 +73,7 @@ run_mcmc_inference_v2 <- function(demography_input,
     #### PARAMETERS: EPIDEMIC 2 ####
     epidemic_2 <- unique(subtype_season$subtype)[2]
     
-    care_rate_df_2 <- data.frame(broad_age = rep(x = Broad_Ages_Names, times = 2),
+    care_rate_df_2 <- data.frame(broad_age = rep(x = List_Broad_Age_Groups_Names, times = 2),
                                  risk_level = rep(c('low','high'), each = 3),
                                  primary_care = initial_parameters[6:11 + n_pars_per_subtype],
                                  secondary_care = initial_parameters[12:17 + n_pars_per_subtype])
@@ -114,10 +114,7 @@ run_mcmc_inference_v2 <- function(demography_input,
     
     transmissibility_1 <- pars[1]
     
-    susceptibility_vec_1 <- fcn_assign_ages(pars[2],
-                                            pars[3],
-                                            pars[4],
-                                            Age_Groups_Names)
+    susceptibility_vec_1 <- fcn_assign_ages(list_values_broad_age_groups = c(pars[2], pars[3], pars[4]))
     
     init_infected_1 <- 10^(pars[5])
     
@@ -139,10 +136,7 @@ run_mcmc_inference_v2 <- function(demography_input,
       
       transmissibility_2 <- pars[6]
       
-      susceptibility_vec_2 <- fcn_assign_ages(pars[7],
-                                              pars[8],
-                                              pars[9],
-                                              Age_Groups_Names)
+      susceptibility_vec_2 <- fcn_assign_ages(list_values_broad_age_groups = c(pars[7], pars[8], pars[9]))
       
       init_infected_2 <- 10^(pars[10])
       
@@ -372,10 +366,7 @@ run_mcmc_inference_v2 <- function(demography_input,
     # pars[1] is transmissibility, pars[2:4] are susceptibility (children, adults, older adults), 
     # pars[5] is log of initial infected on 1st september
     
-    susceptibility_vec_1 <- fcn_assign_ages(pars[2],
-                                            pars[3],
-                                            pars[4],
-                                            Age_Groups_Names)
+    susceptibility_vec_1 <- fcn_assign_ages(list_values_broad_age_groups = c(pars[2], pars[3], pars[4]))
     
     R0_1 <- R0_func(susceptibility = susceptibility_vec_1,
                     inf_period = epid_periods_input[2],
@@ -402,10 +393,7 @@ run_mcmc_inference_v2 <- function(demography_input,
     ## SECOND SUBTYPE
     if (n_subtypes == 2) {
       
-      susceptibility_vec_2 <- fcn_assign_ages(pars[7],
-                                              pars[8],
-                                              pars[9],
-                                              Age_Groups_Names)
+      susceptibility_vec_2 <- fcn_assign_ages(list_values_broad_age_groups = c(pars[7], pars[8], pars[9]))
       
       R0_2 <- R0_func(susceptibility = susceptibility_vec_2,
                       inf_period = epid_periods_input[2],
@@ -509,10 +497,7 @@ run_mcmc_inference_v2 <- function(demography_input,
           
           susc_1 <- rbeta(3, shape1_susc, shape2_susc)
           
-          trans_1 <- R0_func(susceptibility = fcn_assign_ages(susc_1[1],
-                                                              susc_1[2],
-                                                              susc_1[3], 
-                                                              Age_Groups_Names),
+          trans_1 <- R0_func(susceptibility = fcn_assign_ages(list_values_broad_age_groups = c(susc_1[1], susc_1[2], susc_1[3])),
                              inf_period = epid_periods_input[2],
                              beta_in = 1,
                              cm_in = cm_input,
@@ -525,10 +510,7 @@ run_mcmc_inference_v2 <- function(demography_input,
             
             susc_2 <- rbeta(3, shape1_susc, shape2_susc)
             
-            trans_2 <- R0_func(susceptibility = fcn_assign_ages(susc_2[1],
-                                                                susc_2[2],
-                                                                susc_2[3], 
-                                                                Age_Groups_Names),
+            trans_2 <- R0_func(susceptibility = fcn_assign_ages(list_values_broad_age_groups = c(susc_2[1], susc_2[2], susc_2[3])),
                                inf_period = epid_periods_input[2],
                                beta_in = 1,
                                cm_in = cm_input,

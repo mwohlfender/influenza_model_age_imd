@@ -49,7 +49,7 @@ imd_dat_long <- imd_dat %>%
   summarise(pop = sum(value))
 
 imd_age <- imd_dat_long %>% 
-  mutate(age_grp = cut(age, c(Age_Groups_Breaks, Inf), right = F, labels = Age_Groups_Names)) %>% 
+  mutate(age_grp = cut(age, c(List_Age_Groups_Breaks, Inf), right = F, labels = List_Age_Groups_Names)) %>% 
   group_by(lad21cd, lad21nm, p_engreg, imd_quintile, age_grp) %>% 
   summarise(pop = sum(pop))
 
@@ -86,8 +86,8 @@ write_rds(imd_age_pop_lad, .args[4])
 
 # dummy population data
 n_pop <- 50000
-imd_age_pop_gp <- data.table(age_grp = sample(x = Age_Groups_Names, size = n_pop, prob = c(0.02, 0.03, 0.03, 0.2, 0.35, 0.22, 0.1, 0.04, 0.01), replace = TRUE),
-       imd_quintile = sample(x = 1:N_IMD, size = n_pop, prob = c(0.3, 0.1, 0.15, 0.2, 0.25), replace = TRUE)) %>%
+imd_age_pop_gp <- data.table(age_grp = sample(x = List_Age_Groups_Names, size = n_pop, prob = c(0.02, 0.03, 0.03, 0.2, 0.35, 0.22, 0.1, 0.04, 0.01), replace = TRUE),
+       imd_quintile = sample(x = 1:N_IMD_Groups, size = n_pop, prob = c(0.3, 0.1, 0.15, 0.2, 0.25), replace = TRUE)) %>%
   group_by(age_grp, imd_quintile) %>%
   summarize(pop = n())
 
@@ -96,12 +96,9 @@ risk_group_kids <- 0.12
 risk_group_adults <- 0.08
 risk_group_elderly <- 0.4
 
-risk_group_age_vector <- fcn_assign_ages(risk_group_kids, 
-                                         risk_group_adults,
-                                         risk_group_elderly,
-                                         Age_Groups_Names)
+risk_group_age_vector <- fcn_assign_ages(list_values_broad_age_groups = c(risk_group_kids, risk_group_adults, risk_group_elderly))
 
-table_age_groups_risk <- data.table(age_grp = Age_Groups_Names,
+table_age_groups_risk <- data.table(age_grp = List_Age_Groups_Names,
                                     risk_age_grp = risk_group_age_vector)
 table_age_groups_imd_risk <- Table_Age_Groups_IMD_Quintiles %>%
   left_join(table_age_groups_risk, by = c("age_grp")) %>%

@@ -57,7 +57,7 @@ imd_age_pop <- imd_age_pop %>%
 
 broad_ages <- data.table(
   age_grp = age_labels, 
-  broad_age = fcn_assign_ages('children','adults','older_adults', age_labels)
+  broad_age = fcn_assign_ages(list_values_broad_age_groups = c("children", "adults", "older_adults"))
 )
 
 ## read in contact matrix
@@ -135,7 +135,7 @@ unknown_pars <- readRDS(.args[7])
 
 ## true epid parameters being fitted
 epid_pars <- data.frame()
-for(i in 1:nrow(subtype_seasons)){
+for (i in 1:nrow(subtype_seasons)) {
   
   up_ss <- unknown_pars$epid_parameters %>% filter(
     subtype == subtype_seasons$subtype[i],
@@ -176,14 +176,13 @@ for(i in 1:nrow(subtype_seasons)){
                                 imd_spline_primary_2 = up_imd_spline_ss$primary[2],
                                 imd_spline_secondary_1 = up_imd_spline_ss$secondary[1],
                                 imd_spline_secondary_2 = up_imd_spline_ss$secondary[2],
-                                Reff = R0_func(susceptibility = fcn_assign_ages(up_ss$children_susceptibility,
-                                                                                up_ss$adults_susceptibility,
-                                                                                up_ss$older_adults_susceptibility,
-                                                                                age_labels),
+                                Reff = R0_func(susceptibility = fcn_assign_ages(list_values_broad_age_groups = c(up_ss$children_susceptibility,
+                                                                                                                 up_ss$adults_susceptibility,
+                                                                                                                 up_ss$older_adults_susceptibility)),
                                                inf_period = known_pars$epid_periods[2],
                                                beta_in = up_ss$transmissibility,
-                                               cm_in = cm)
-                     ))
+                                               cm_in = cm)))
+  
 }
 
 epid_pars <- epid_pars %>% pivot_longer(!c(epidemic,subtype,season,year)) 
@@ -289,12 +288,9 @@ for(season_i in unique(post_long$season)){
       init_infected_vec <- (pop_stratified - pop_vaccinated)*init_infected_num/(tot_pop-sum(pop_vaccinated))
       if(!all.equal(sum(init_infected_vec), init_infected_num)){warning('init infected not adding up')}
       
-      susceptibility_vec <- fcn_assign_ages(
-        data$children_susceptibility,
-        data$adults_susceptibility,
-        data$older_adults_susceptibility,
-        age_labels
-      )
+      susceptibility_vec <- fcn_assign_ages(list_values_broad_age_groups = c(data$children_susceptibility,
+                                                                             data$adults_susceptibility,
+                                                                             data$older_adults_susceptibility))
       
       time_series <- run_model(
         pop = pop_stratified,

@@ -8,7 +8,8 @@
     file.path(Dir_Local, Subdir_Data, "inputs", "subtype_years.rds"),
     file.path(Dir_Local, Subdir_Data, "dummy_data", "dummy_surveillance.rds"),
     file.path(Dir_Local, Subdir_Data, "dummy_data", "known_parameters.rds"),
-    file.path(Dir_Local, Subdir_Data, "dummy_data", "unknown_parameters.rds")
+    file.path(Dir_Local, Subdir_Data, "dummy_data", "unknown_parameters.rds"),
+    file.path(Dir_Local, Subdir_Data, "dummy_data", "dummy_subtype_years.rds")
   ) #else commandArgs(trailingOnly = TRUE)
 
 
@@ -34,9 +35,9 @@ contact_matrix <- contact_matrix_1000 %>%
   summarise(n = mean(n))
 
 contact_matrix$p_age_group <- factor(contact_matrix$p_age_group,
-                                     levels = Age_Groups_Names)
+                                     levels = List_Age_Groups_Names)
 contact_matrix$c_age_group <- factor(contact_matrix$c_age_group,
-                                     levels = Age_Groups_Names)
+                                     levels = List_Age_Groups_Names)
 
 ## ENSURE ALL POP ORDERS ARE IMD THEN AGE
 contact_matrix <- contact_matrix %>% 
@@ -61,10 +62,10 @@ pc_cm <- expand_contact_matrix(per_cap_matrix_45)
 ng <- nrow(per_cap_matrix_45)
 ndim <- nrow(pc_cm)
 if (!all.equal(2*ng, ndim)){warning('dimensions not adding up')}
-if (!all.equal(2*N_IMD*N_AGE, ndim)){warning('dimensions not adding up')}
+if (!all.equal(2*N_IMD_Groups*N_Age_Groups, ndim)){warning('dimensions not adding up')}
 
 ## SUBTYPE-SEASONS
-subtype_seasons <- readRDS(.args[4])
+subtype_seasons <- readRDS(.args[8])
 
 ## SURVEILLANCE DATA
 surveillance_data <- readRDS(.args[5])
@@ -92,8 +93,9 @@ mcmc_parallel <- function(i) {
   
   txt_output <<- i
   year_i <- years[i]
-  season_i <- paste0(year_i, '/', substr(year_i + 1, 3, 4))
-  list_subtypes <- subtype_seasons %>% filter(season == season_i) %>% pull(subtype) %>% unique() %>% sort()
+  # season_i <- paste0(year_i, '/', substr(year_i + 1, 3, 4))
+  season_i <- paste0(year_i, '-', year_i+1)
+  list_subtypes <- subtype_seasons %>% filter(season == season_i, value > 0) %>% pull(subtype) %>% unique() %>% sort()
   n_subtypes <- length(list_subtypes)
   
   children_susceptibility_1 <- unknown_pars$epid_parameters %>% filter(year == year_i, subtype == list_subtypes[1]) %>% pull(children_susceptibility)
@@ -170,7 +172,7 @@ mcmc_parallel <- function(i) {
   
   vaccinated_data_seasonal <- vaccinated_data_seasonal %>% 
     filter(start_of_season == year_i) %>% 
-    mutate(age_grp = factor(age_grp, levels = Age_Groups_Names)) %>%
+    mutate(age_grp = factor(age_grp, levels = List_Age_Groups_Names)) %>%
     arrange(subtype, desc(risk_level), imd_quintile, age_grp)
   
   vaccinated_data_seasonal_no_rep <- vaccinated_data_seasonal %>% 
@@ -178,7 +180,7 @@ mcmc_parallel <- function(i) {
   
   ## should be ordered by IMD then age
   if(vaccinated_data_seasonal$imd_quintile[2] != 1){warning('vaccinated_data_seasonal in wrong order')}
-  if(vaccinated_data_seasonal$age_grp[2] != Age_Groups_Names[2]){warning('vaccinated_data_seasonal in wrong order')}
+  if(vaccinated_data_seasonal$age_grp[2] != List_Age_Groups_Names[2]){warning('vaccinated_data_seasonal in wrong order')}
   
   demography <- vaccinated_data_seasonal_no_rep %>% 
     mutate(population = pop) %>% 
@@ -191,7 +193,7 @@ mcmc_parallel <- function(i) {
   
   # demography_input <- demography
   # vaccinated_input <- vaccinated_data_seasonal
-  # subtype_season <- subtype_seasons %>% filter(season == season_i)
+  # subtype_season <- subtype_seasons %>% filter(season == season_i, subtype %in% list_subtypes)
   # cm_input <- pc_cm
   # epidemic_to_fit <- surveillance_data %>% filter(index == i)
   # epid_periods_input <- known_pars$epid_periods
@@ -204,12 +206,11 @@ mcmc_parallel <- function(i) {
   # nburn <- burn_in
   # thinning <- thinning_value
   # n_chains <- n_chains
-  # n_cores <- 1
   # txt_output <- paste0(i)
   
   output_i <- run_mcmc_inference_v0(demography_input = demography,
                                     vaccinated_input = vaccinated_data_seasonal,
-                                    subtype_season = subtype_seasons %>% filter(season == season_i),
+                                    subtype_season = subtype_seasons %>% filter(season == season_i, subtype %in% list_subtypes),
                                     cm_input = pc_cm,
                                     epidemic_to_fit = surveillance_data %>% filter(index == i),
                                     epid_periods_input = known_pars$epid_periods,
@@ -232,7 +233,8 @@ mcmc_parallel <- function(i) {
 # mcmc_results <- mclapply(1:length(years), mcmc_parallel, mc.cores = length(years))
 # mcmc_results <- mclapply(1:length(years), mcmc_parallel, mc.cores = 1)
 # mcmc_Cresults <- mclapply(1:length(years), mcmc_parallel, mc.cores = 1)
-mcmc_results <- lapply(X = 1:length(years), FUN = mcmc_parallel)
+# mcmc_results <- lapply(X = 1:length(years), FUN = mcmc_parallel)
+mcmc_results <- lapply(X = 1:1, FUN = mcmc_parallel)
 
 
 #### SAVE RESULTS ####

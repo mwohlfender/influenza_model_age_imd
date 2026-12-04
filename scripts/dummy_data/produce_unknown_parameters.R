@@ -2,19 +2,19 @@
 
 #### SETUP ####
 .args <- if (interactive()) c(
-  file.path(Dir_Local, Subdir_Data, "inputs", "imd_age_pop_lad.rds"),
   file.path(Dir_Local, Subdir_Data, "inputs", "subtype_years.rds"),
+  file.path(Dir_Local, Subdir_Data, "dummy_data", "known_parameters.rds"),
   file.path(Dir_Local, Subdir_Data, "dummy_data", "unknown_parameters.rds")
 ) else commandArgs(trailingOnly = TRUE)
 
 set.seed(60) 
 
 
-broad_ages_care_rates <- data.table(age_grp = Age_Groups_Names, 
-                                    broad_age = fcn_assign_ages('children', 'adults', 'older_adults', Age_Groups_Names))
+broad_ages_care_rates <- data.table(age_grp = List_Age_Groups_Names, 
+                                    broad_age = fcn_assign_ages(list_values_broad_age_groups = c("children", "adults", "older_adults")))
 
 ## number of years of data
-subtype_years <- read_rds(.args[2])
+subtype_years <- read_rds(.args[1])
 subtype_years <- subtype_years %>% ungroup() %>% 
   select(season, subtype) %>% unique() %>% 
   mutate(year = as.numeric(substr(season, 1, 4)))
@@ -55,7 +55,8 @@ epid_parameters <- subtype_years %>%
   left_join(epid_pars, by = c('year','subtype')) %>% 
   mutate(start_date = as.Date(paste0('01-09-', year), "%d-%m-%Y"),
          init_infected = floor(rnorm(n = nrow(subtype_years), mean = 200, sd = 10))) %>% 
-  mutate(init_infected = case_when(subtype == 'B' ~ 60, T ~ init_infected)) 
+  mutate(init_infected = case_when(subtype == 'B' ~ 60, T ~ init_infected),
+         offset_start_date = c(-30, 10, -15, 5, -15))
 
 #### IHRs AND IGPRs ####
 
@@ -103,6 +104,10 @@ care_rate_age_df[, c('broad_age.x','broad_age.y') := NULL]
 
 ## IMD gradients: season-specific but not subtype-specific
 
+known_pars <- read_rds(.args[2])
+
+list_years <- known_pars$years
+
 imd_spline_pars_2023 <- data.table(primary = c(-0.1, 0.12),
                                    secondary = c(-0.07, 0.05))
 imd_spline_pars_2024 <- data.table(primary = c(0, 0.08),
@@ -110,47 +115,44 @@ imd_spline_pars_2024 <- data.table(primary = c(0, 0.08),
 imd_spline_pars_2025 <- data.table(primary = c(0.11, 0.09),
                                    secondary = c(0.08, -0.04))
 
-imd_spline_pars_2023_AH1N1 <- imd_spline_pars_2023
-imd_spline_pars_2023_AH3N2 <- imd_spline_pars_2023
-imd_spline_pars_2024_AH1N1 <- imd_spline_pars_2024
-imd_spline_pars_2024_B <- imd_spline_pars_2024
-imd_spline_pars_2025_AH3N2 <- imd_spline_pars_2025
+# imd_spline_pars_2023_AH1N1 <- imd_spline_pars_2023
+# imd_spline_pars_2023_AH3N2 <- imd_spline_pars_2023
+# imd_spline_pars_2024_AH1N1 <- imd_spline_pars_2024
+# imd_spline_pars_2024_B <- imd_spline_pars_2024
+# imd_spline_pars_2025_AH3N2 <- imd_spline_pars_2025
 
 # merge subtype-season data together 
 imd_spline_pars <- data.table()
 rel_imd_rep_rates <- data.table()
 
-for (i in 1:nrow(subtype_years)) {
+for (i in 1:length(list_years)) {
   
-  imd_spline_dat <- get(paste0('imd_spline_pars_',
-                               subtype_years$year[i], '_',
-                               subtype_years$subtype[i]))
+  imd_spline_dat <- get(paste0('imd_spline_pars_', list_years[i]))
   
   imd_spline_pars <- rbind(imd_spline_pars, 
                            imd_spline_dat %>% 
-                             mutate(season = subtype_years$season[i],
-                                    subtype = subtype_years$subtype[i],
-                                    year = subtype_years$year[i]))
+                             mutate(season = paste0(list_years[i], "/", list_years[i]+1-2000),
+                                    year = list_years[i]))
   
   rel_imd_rep_rates <- rbind(rel_imd_rep_rates,
                              data.frame(imd_quintile = 1:5,
-                                        season = subtype_years$season[i],
-                                        subtype = subtype_years$subtype[i],
-                                        year = subtype_years$year[i],
+                                        season = paste0(list_years[i], "/", list_years[i]+1-2000),
+                                        year = list_years[i],
                                         rel_primary_rates = imd_spline(imd_spline_dat$primary),
                                         rel_secondary_rates = imd_spline(imd_spline_dat$secondary)))
   
 }
 
+
+
+
 # merge rates together
 care_rate_imd_df <- care_rate_age_df %>% 
-  full_join(rel_imd_rep_rates,
-            by = c('season','subtype','year'),
-            relationship = 'many-to-many') %>% 
+  full_join(rel_imd_rep_rates, by = c('season','year'), relationship = 'many-to-many') %>% 
   mutate(gp_rate = gp_rate*rel_primary_rates,
          hosp_rate = hosp_rate*rel_secondary_rates)
 
-care_rate_imd_df$age_grp <- factor(care_rate_imd_df$age_grp, levels = Age_Groups_Names) 
+care_rate_imd_df$age_grp <- factor(care_rate_imd_df$age_grp, levels = List_Age_Groups_Names) 
 
 plot_igprs_ihrs <- function(k) {
   
@@ -165,16 +167,15 @@ plot_igprs_ihrs <- function(k) {
                    y = value), 
                col='white', size = 3) +
     geom_point(aes(x = age_grp, group = imd_quintile, 
-                   col = as.factor(imd_quintile), y = value), stroke=1.5, size = 3, shape = 1) +
+                   col = as.factor(imd_quintile), y = value), stroke = 1.5, size = 3, shape = 1) +
     theme_lg() + ylim(c(0,NA)) + facet_grid(name ~ risk_level, scales = 'free') + 
     scale_color_manual(values = imd_quintile_colors) +
     labs(y='Rate', col = 'IMD quintile', x = 'Age group',
          title = paste0(subtype_years$season[k], ', ', subtype_years$subtype[k])); ratep1
   
   ratep2 <- rel_imd_rep_rates %>% 
-    filter(season == subtype_years$season[k],
-           subtype == subtype_years$subtype[k]) %>% 
-    select(!c(season,subtype,year)) %>% 
+    filter(season == subtype_years$season[k]) %>% 
+    select(!c(season,year)) %>% 
     pivot_longer(!imd_quintile) %>%
     ggplot() + 
     geom_line(aes(imd_quintile, value, group = name, lty = name), lwd = 0.8) +
@@ -215,7 +216,7 @@ unknown_pars <- list(
 
 ## plot all epi pars
 
-plot_epi_par <- function(par_name){
+plot_epi_par <- function(par_name) {
   
   epid_parameters %>% 
     ggplot() + 

@@ -34,7 +34,7 @@ imd_spline <- function(imd_pars) {
     
     stop('Input length not 2')
     
-    }
+  }
   
   # IMD 1 is exp(imd_pars[1]) times the reporting rate of IMD 3,
   # IMD 5 is exp(imd_pars[1]) times the reporting rate of IMD 3
@@ -158,25 +158,36 @@ convert_to_subtype <- function(string_vec){
 # 4. susc: Population susceptibility
 # 5. reporting rates: Vaccine efficacy
 
-fcn_assign_ages <- function(
-    child_value,
-    adult_value,
-    older_adult_value,
-    age_labels_in,
-    purpose = NULL
-    ){
+fcn_assign_ages <- function(list_values_broad_age_groups, # order: increasing in age
+                            list_age_groups_breaks = List_Age_Groups_Breaks,
+                            list_broad_age_groups_breaks = List_Broad_Age_Groups_Breaks) {
   
-  n_c <- 3
-  n_a <- 3
-  n_o_a <- length(age_labels_in) - n_c - n_a
-  
-  vector <- c(rep(child_value, n_c),
-              rep(adult_value, n_a),
-              rep(older_adult_value, n_o_a))
-
-  return(vector)
-  
+  if (length(list_values_broad_age_groups) != N_Broad_Age_Groups) {
+    
+    warning("The length of list_values_broad_age_groups is not N_Broad_Age_Groups.")
+    
   }
+  
+  list_age_groups_breaks_lower <- list_age_groups_breaks
+  list_age_groups_breaks_upper <- c(list_age_groups_breaks[-1]-1, Inf)
+ 
+  list_broad_age_groups_breaks_lower <- list_broad_age_groups_breaks
+  list_broad_age_groups_breaks_upper <- c(list_broad_age_groups_breaks[-1]-1, Inf)
+  
+  output <- c()
+  
+  for (ii in 1:N_Broad_Age_Groups) {
+    
+    n_rep_ii <- sum((list_broad_age_groups_breaks_lower[ii] <= list_age_groups_breaks_lower) &
+                      (list_broad_age_groups_breaks_upper[ii] >= list_age_groups_breaks_upper))
+    
+    output <- c(output, rep(x = list_values_broad_age_groups[ii], times = n_rep_ii))
+    
+  }
+  
+  return(output)
+  
+}
 
 
 ## function to weight participants
@@ -399,7 +410,7 @@ calc_matrix <- function(data,
   
   # suppressing warnings about copying of data tables
   data_grouped <- suppressWarnings(assign_age_groups(data, estimated_contact_age = RC_dist,
-                                    age_limits = age_limits_in))
+                                                     age_limits = age_limits_in))
   
   matrix <- compute_matrix(data_grouped)
   

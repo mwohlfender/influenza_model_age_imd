@@ -60,8 +60,8 @@ run_model <- function(pop,
 make_group_lookup <- function() {
   
   base_df <- expand.grid(
-    age_grp = Age_Groups_Names,
-    imd_quintile = paste0(1:N_IMD)) %>%
+    age_grp = List_Age_Groups_Names,
+    imd_quintile = paste0(1:N_IMD_Groups)) %>%
     arrange(imd_quintile, age_grp)
   
   # demographic groups

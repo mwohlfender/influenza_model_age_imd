@@ -28,9 +28,9 @@ if (nrow(contact_matrix) != nrow(contact_matrix %>% select(p_imd_q, c_imd_q, p_a
 }
 
 contact_matrix$p_age_group <- factor(contact_matrix$p_age_group,
-                                     levels = Age_Groups_Names)
+                                     levels = List_Age_Groups_Names)
 contact_matrix$c_age_group <- factor(contact_matrix$c_age_group,
-                                     levels = Age_Groups_Names)
+                                     levels = List_Age_Groups_Names)
 
 ## ENSURE ALL POP ORDERS ARE IMD THEN AGE
 contact_matrix <- contact_matrix %>% 
@@ -79,10 +79,9 @@ for(i in 1:nrow(subtype_seasons)) {
     filter(year == subtype_season_i$year,
            subtype == subtype_season_i$subtype)
   
-  absolute_susceptibility <- fcn_assign_ages(pars$children_susceptibility,
-                                             pars$adults_susceptibility,
-                                             pars$older_adults_susceptibility,
-                                             Age_Groups_Names)
+  absolute_susceptibility <- fcn_assign_ages(list_values_broad_age_groups = c(pars$children_susceptibility,
+                                                                              pars$adults_susceptibility,
+                                                                              pars$older_adults_susceptibility))
   
   if (sum(absolute_susceptibility > 1) > 0) {stop('Some susceptibility over 100%')}
   
@@ -134,7 +133,7 @@ for (i in 1:nrow(subtype_seasons)) {
   
   ## should be ordered by IMD then age
   if (vaccinated_pop_seasonal$imd_quintile[2] != 1) {warning('vaccinated_data in wrong order')}
-  if (vaccinated_pop_seasonal$age_grp[2] != Age_Groups_Names[2]) {warning('vaccinated_data in wrong order')}
+  if (vaccinated_pop_seasonal$age_grp[2] != List_Age_Groups_Names[2]) {warning('vaccinated_data in wrong order')}
   
   # population sizes (done here as may become season-specific)
   pop_stratified <- vaccinated_pop_seasonal$pop 
@@ -152,10 +151,9 @@ for (i in 1:nrow(subtype_seasons)) {
   init_infected_vec <- (pop_stratified - pop_vaccinated)*init_infected_num/(tot_pop-sum(pop_vaccinated))
   if(!all.equal(sum(init_infected_vec), init_infected_num)){warning('init infected not adding up')}
   
-  susceptibility_vec <- fcn_assign_ages(pars$children_susceptibility,
-                                        pars$adults_susceptibility,
-                                        pars$older_adults_susceptibility,
-                                        Age_Groups_Names)
+  susceptibility_vec <- fcn_assign_ages(list_values_broad_age_groups = c(pars$children_susceptibility,
+                                                                         pars$adults_susceptibility,
+                                                                         pars$older_adults_susceptibility))
   
   # pop <- pop_stratified
   # I0 <- init_infected_vec

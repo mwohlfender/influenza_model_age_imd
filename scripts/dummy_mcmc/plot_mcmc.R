@@ -57,7 +57,7 @@ imd_age_pop <- imd_age_pop %>%
 
 broad_ages <- data.table(
   age_grp = age_labels, 
-  broad_age = fcn_assign_ages('children','adults','older_adults', age_labels)
+  broad_age = fcn_assign_ages(list_values_broad_age_groups = c("children", "adults", "older_adults"))
 )
 
 ## read in contact matrix
@@ -161,14 +161,13 @@ for(i in 1:nrow(subtype_seasons)){
                imd_spline_primary_2 = up_imd_spline_ss$primary[2],
                imd_spline_secondary_1 = up_imd_spline_ss$secondary[1],
                imd_spline_secondary_2 = up_imd_spline_ss$secondary[2],
-               Reff = R0_func(susceptibility = fcn_assign_ages(up_ss$children_susceptibility,
-                                                             up_ss$adults_susceptibility,
-                                                             up_ss$older_adults_susceptibility,
-                                                             age_labels),
+               Reff = R0_func(susceptibility = fcn_assign_ages(list_values_broad_age_groups = c(up_ss$children_susceptibility,
+                                                                                                up_ss$adults_susceptibility,
+                                                                                                up_ss$older_adults_susceptibility)),
                             inf_period = known_pars$epid_periods[2],
                             beta_in = up_ss$transmissibility,
-                            cm_in = cm)
-    ))
+                            cm_in = cm)))
+  
 }
 
 epid_pars <- epid_pars %>% pivot_longer(!c(epidemic,subtype,season,year)) 
@@ -385,18 +384,16 @@ for(i in 1:nrow(unique_df)){
   
   row <- unique_df[i, ]
   
-  R1 <- R0_func(susceptibility = fcn_assign_ages(row$children_susceptibility_epid_1,
-                                                 row$adults_susceptibility_epid_1,
-                                                 row$older_adults_susceptibility_epid_1,
-                                                 age_labels),
+  R1 <- R0_func(susceptibility = fcn_assign_ages(list_values_broad_age_groups = c(row$children_susceptibility_epid_1,
+                                                                                  row$adults_susceptibility_epid_1,
+                                                                                  row$older_adults_susceptibility_epid_1)),
                 inf_period = known_pars$epid_periods[2],
                 beta_in = row$transmissibility_epid_1,
                 cm_in = cm)
   
-  R2 <- R0_func(susceptibility = fcn_assign_ages(row$children_susceptibility_epid_2,
+  R2 <- R0_func(susceptibility = fcn_assign_ages(list_values_broad_age_groups = c(row$children_susceptibility_epid_2,
                                                  row$adults_susceptibility_epid_2,
-                                                 row$older_adults_susceptibility_epid_2,
-                                                 age_labels),
+                                                 row$older_adults_susceptibility_epid_2)),
                 inf_period = known_pars$epid_periods[2],
                 beta_in = row$transmissibility_epid_2,
                 cm_in = cm)

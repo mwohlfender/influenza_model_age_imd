@@ -44,24 +44,24 @@ remove(list_functions_R)
 Years <- 2023:2025 # 2023-24 to 2025-26
 
 ## define parameters ####
-Age_Groups_Breaks <- c(0, 5, 12, 18, 30, 50, 65, 75, 85)
-Age_Groups_Names <- paste0(Age_Groups_Breaks, "-", lead(Age_Groups_Breaks) - 1)
-Age_Groups_Names[length(Age_Groups_Names)] <- "85+"
-Age_Groups_Names <- factor(x = Age_Groups_Names, levels = Age_Groups_Names)
+List_Age_Groups_Breaks <- c(0, 5, 12, 18, 30, 50, 65, 75, 85)
+List_Age_Groups_Names <- paste0(List_Age_Groups_Breaks, "-", lead(List_Age_Groups_Breaks) - 1)
+List_Age_Groups_Names[length(List_Age_Groups_Names)] <- "85+"
+List_Age_Groups_Names <- factor(x = List_Age_Groups_Names, levels = List_Age_Groups_Names)
 
 # numer of age groups
-N_AGE <- length(Age_Groups_Names)
+N_Age_Groups <- length(List_Age_Groups_Names)
 
 # number of IMD groups (quintiles)
-N_IMD <- 5
+N_IMD_Groups <- 5
 
-Table_Age_Groups_IMD_Quintiles <- data.table(age_grp = rep(x = Age_Groups_Names, times = N_IMD),
-                                             imd_quintile = rep(x = 1:N_IMD, each = length(Age_Groups_Names)))
+Table_Age_Groups_IMD_Quintiles <- data.table(age_grp = rep(x = List_Age_Groups_Names, times = N_IMD_Groups),
+                                             imd_quintile = rep(x = 1:N_IMD_Groups, each = length(List_Age_Groups_Names)))
 
-Broad_Ages_Names <- factor(x = c("children", "adults", "older_adults"), levels = c("children", "adults", "older_adults"))
+List_Broad_Age_Groups_Names <- factor(x = c("children", "adults", "older_adults"), levels = c("children", "adults", "older_adults"))
 
-Table_Broad_Ages_Age_Groups <- data.table(age_grp = Age_Groups_Names, 
-                                          broad_age = fcn_assign_ages("children", "adults", "older_adults", Age_Groups_Names))
+Table_Broad_Ages_Age_Groups <- data.table(age_grp = List_Age_Groups_Names, 
+                                          broad_age = fcn_assign_ages(list_values_broad_age_groups =  c("children", "adults", "older_adults")))
 
 # variation of risk by broad age and IMD
 Table_Broad_Ages_Risk_IMD <- data.table(broad_age = unique(Table_Broad_Ages_Age_Groups$broad_age),

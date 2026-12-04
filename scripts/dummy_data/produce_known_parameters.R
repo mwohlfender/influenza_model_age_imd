@@ -19,8 +19,15 @@ pop_gp_age_imd_risk_vacc <- read_rds(.args[2])
 
 #### MAKE PARAMETERS ####
 
-subtype_years <- read_rds(.args[3]) %>% select(season, subtype) %>% unique()
+subtype_years <- read_rds(.args[3])
+
 subtype_vec <- unique(subtype_years$subtype)
+
+table_years_subtypes <- subtype_years %>%
+  group_by(season, subtype) %>%
+  summarize() %>%
+  ungroup() %>%
+  mutate(start_of_season = as.numeric(substr(x = season, start = 1, stop = 4)))
 
 #### PROPORTIONS IN RISK GROUPS ####
 
@@ -38,9 +45,9 @@ if (USING_TRUE_RISK_DAT) {
     arrange(lower)
   
   ## matching up age groups via midpoint
-  age_labels_midpoints_list <- (str_split(gsub('[+]','-100',Age_Groups_Names), pattern = '-'))
+  age_labels_midpoints_list <- (str_split(gsub('[+]','-100',List_Age_Groups_Names), pattern = '-'))
   age_labels_midpoints <- c(); corresponding_intervals <- c(); risk_group_age_vector <- c()
-  for (interval in 1:N_AGE) {
+  for (interval in 1:N_Age_Groups) {
     age_labels_midpoints[interval] <- mean(as.numeric(age_labels_midpoints_list[[interval]]))
     corresponding_intervals[interval] <- sum(age_labels_midpoints[interval] > risk_group_dat$lower)
     risk_group_age_vector[interval] <- risk_group_dat$proportion[corresponding_intervals[interval]]
@@ -53,14 +60,13 @@ if (USING_TRUE_RISK_DAT) {
   risk_group_adults <- 0.08
   risk_group_elderly <- 0.4
   
-  risk_group_age_vector <- fcn_assign_ages(risk_group_kids, 
-                                           risk_group_adults,
-                                           risk_group_elderly,
-                                           Age_Groups_Names)
+  risk_group_age_vector <- fcn_assign_ages(list_values_broad_age_groups = c(risk_group_kids, 
+                                                                            risk_group_adults,
+                                                                            risk_group_elderly))
   
 }
 
-table_age_groups_risk <- data.table(age_grp = Age_Groups_Names,
+table_age_groups_risk <- data.table(age_grp = List_Age_Groups_Names,
                                     risk_age_grp = risk_group_age_vector)
 
 table_age_groups_imd_risk <- Table_Age_Groups_IMD_Quintiles %>%
@@ -109,19 +115,17 @@ vaccination_coverage_kids <- 0.55
 vaccination_coverage_elderly <- 0.75
 vaccination_coverage_risk <- 0.4
 
-vaccination_coverage_age_vector <- fcn_assign_ages(
-  vaccination_coverage_kids, 
-  vaccination_coverage_risk,
-  vaccination_coverage_elderly,
-  Age_Groups_Names)
+vaccination_coverage_age_vector <- fcn_assign_ages(list_values_broad_age_groups = c(vaccination_coverage_kids, 
+                                                                                    vaccination_coverage_risk,
+                                                                                    vaccination_coverage_elderly))
 
 ## add some variation by IMD
 vaccination_imd_variation <- seq(0.9, 1.1, by = 0.05)
 
-vaccinated_pop_1 <- data.table(vcav = rep(vaccination_coverage_age_vector, N_IMD), 
-                               vciv = rep(vaccination_imd_variation, each = N_AGE)) %>% 
-  mutate(age_grp = rep(Age_Groups_Names, N_IMD),
-         imd_quintile = rep(1:N_IMD, each = N_AGE),
+vaccinated_pop_1 <- data.table(vcav = rep(vaccination_coverage_age_vector, N_IMD_Groups), 
+                               vciv = rep(vaccination_imd_variation, each = N_Age_Groups)) %>% 
+  mutate(age_grp = rep(List_Age_Groups_Names, N_IMD_Groups),
+         imd_quintile = rep(1:N_IMD_Groups, each = N_Age_Groups),
          vaccinated_proportion = vcav*vciv) %>% 
   left_join(risk_group_pop, by = c('age_grp','imd_quintile')) 
 
@@ -221,25 +225,16 @@ ggsave(file.path('output','figures','dummy_infections','dummy_vacc_risk_props.pn
 ## FOR NOW USING MADE UP DATA
 ## TODO UPDATE WHEN DATA AVAILABLE
 
-vaccination_efficacy_infection_AH1N1 <- cross_join(data.table(age_grp = Age_Groups_Names,  
-                                                              VE_INF = fcn_assign_ages(0.45, 
-                                                                                       0.35,
-                                                                                       0.3,
-                                                                                       Age_Groups_Names)),
+vaccination_efficacy_infection_AH1N1 <- cross_join(data.table(age_grp = List_Age_Groups_Names,  
+                                                              VE_INF = fcn_assign_ages(list_values_broad_age_groups = c(0.45, 0.35, 0.3))),
                                                    data.table(start_of_season = Years, subtype = "AH1N1")) 
 
-vaccination_efficacy_infection_AH3N2 <- cross_join(data.table(age_grp = Age_Groups_Names,  
-                                                              VE_INF = fcn_assign_ages(0.45, 
-                                                                                       0.35,
-                                                                                       0.3,
-                                                                                       Age_Groups_Names)),
+vaccination_efficacy_infection_AH3N2 <- cross_join(data.table(age_grp = List_Age_Groups_Names,  
+                                                              VE_INF = fcn_assign_ages(list_values_broad_age_groups = c(0.45, 0.35, 0.3))),
                                                    data.table(start_of_season = Years, subtype = "AH3N2")) 
 
-vaccination_efficacy_infection_B <- cross_join(data.table(age_grp = Age_Groups_Names,  
-                                                          VE_INF = fcn_assign_ages(0.45, 
-                                                                                   0.35,
-                                                                                   0.3,
-                                                                                   Age_Groups_Names)),
+vaccination_efficacy_infection_B <- cross_join(data.table(age_grp = List_Age_Groups_Names,  
+                                                          VE_INF = fcn_assign_ages(list_values_broad_age_groups = c(0.45, 0.35, 0.3))),
                                                data.table(start_of_season = Years, subtype = "B")) 
 
 vaccination_efficacy_infection <- rbind(vaccination_efficacy_infection_AH1N1,
@@ -312,18 +307,16 @@ VE_65_B_2025_2026 <- (ukhsa_dat_2025_26 %>% filter(age_group %like% '65', flu_su
 ## merge data
 vaccination_efficacy_hospitalisation <- CJ(subtype = subtype_vec,
                                            start_of_season = Years,
-                                           age_grp = Age_Groups_Names,
+                                           age_grp = List_Age_Groups_Names,
                                            VE_HOSP = 0)
 
 for (subtype_i in subtype_vec) {
   for (season_i in Years) {
     vaccination_efficacy_hospitalisation[
       subtype == subtype_i & start_of_season == season_i, 
-      VE_HOSP := fcn_assign_ages(
-        get(paste0('VE_2_17_', subtype_i, '_', season_i, '_', season_i + 1)), 
-        get(paste0('VE_18_64_', subtype_i, '_', season_i, '_', season_i + 1)),
-        get(paste0('VE_65_', subtype_i, '_', season_i, '_', season_i + 1)),
-        Age_Groups_Names)]
+      VE_HOSP := fcn_assign_ages(list_values_broad_age_groups = c(get(paste0('VE_2_17_', subtype_i, '_', season_i, '_', season_i + 1)), 
+                                                                  get(paste0('VE_18_64_', subtype_i, '_', season_i, '_', season_i + 1)),
+                                                                  get(paste0('VE_65_', subtype_i, '_', season_i, '_', season_i + 1))))]
   }
 }
 
@@ -387,8 +380,8 @@ secondary_care_delay <- 1
 # proportion of LAD population living in GP catchment area
 # stratified by age group, IMD quintile, risk group, and vaccination status
 
-proportion_observed <- CJ(age_grp = Age_Groups_Names,
-                          imd_quintile = 1:N_IMD,
+proportion_observed <- CJ(age_grp = List_Age_Groups_Names,
+                          imd_quintile = 1:N_IMD_Groups,
                           risk_level = c('low', 'high'),
                           vaccinated = c(FALSE, TRUE),
                           year = Years)
@@ -413,13 +406,39 @@ pop_gp_age_imd_risk_vacc_lad <- pop_gp_age_imd_risk_lad_unvacc %>%
 
 proportion_observed <- proportion_observed %>%
   left_join(pop_gp_age_imd_risk_vacc_lad,
-              by = c("age_grp" = "age_grp", "imd_quintile" = "imd_quintile",
-                     "risk_level" = "risk_level", "vaccinated" = "vaccinated", "year" = "start_of_season")) %>%
+            by = c("age_grp" = "age_grp", "imd_quintile" = "imd_quintile",
+                   "risk_level" = "risk_level", "vaccinated" = "vaccinated", "year" = "start_of_season")) %>%
   left_join(pop_gp_age_imd_risk_vacc %>%
               dplyr::select(c("age_grp", "imd_quintile", "risk_level", "vaccinated", "pop_gp" = "pop")),
             by = c("age_grp" = "age_grp", "imd_quintile" = "imd_quintile",
                    "risk_level" = "risk_level", "vaccinated" = "vaccinated")) %>%
   mutate(prop = pop_gp / pop_lad)
+
+
+
+
+
+subtype_years_summarized <- subtype_years %>%
+  mutate(period = 0) %>%
+  mutate(period = if_else(month(date_formatted) %in% c(9, 10, 11), 1, period)) %>%
+  mutate(period = if_else(month(date_formatted) %in% c(12, 1), 2, period)) %>%
+  mutate(period = if_else(month(date_formatted) %in% c(2, 3, 4), 3, period)) %>%
+  filter(period > 0) %>%
+  group_by(season, period, subtype) %>%
+  summarize(value = sum(value)) %>%
+  ungroup()
+
+subtype_years_summarized_total <- subtype_years_summarized %>%
+  group_by(season, period) %>%
+  summarize(total = sum(value)) %>%
+  ungroup()
+
+subtype_years_summarized <- subtype_years_summarized %>%
+  left_join(subtype_years_summarized_total, by = c("season", "period"))
+
+subtype_years_summarized <- subtype_years_summarized %>%
+  mutate(prop = value/total) %>%
+  relocate(season, period, subtype, prop, value, total)
 
 
 
@@ -430,10 +449,21 @@ known_pars <- list(years = Years,
                    epid_periods = epid_periods,
                    primary_care_delay = primary_care_delay,
                    secondary_care_delay = secondary_care_delay,
-                   proportion_observed = proportion_observed)
+                   proportion_observed = proportion_observed,
+                   table_years_subtypes = table_years_subtypes,
+                   subtype_years_summarized = subtype_years_summarized)
 
 #### SAVE KNOWN PARAMETERS ####
 
 saveRDS(known_pars, .args[5])
+
+
+
+
+
+
+
+
+
 
 

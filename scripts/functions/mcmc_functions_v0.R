@@ -47,13 +47,12 @@ run_mcmc_inference_v0 <- function(demography_input,
   
   epidemic_1 <- unique(subtype_season$subtype)[1]
   
-  susceptibility_vec_1 <- fcn_assign_ages(initial_parameters[2],
-                                          initial_parameters[3],
-                                          initial_parameters[4],
-                                          Age_Groups_Names)
+  susceptibility_vec_1 <- fcn_assign_ages(list_values_broad_age_group = c(initial_parameters[2],
+                                                                          initial_parameters[3],
+                                                                          initial_parameters[4]))
   
   init_infected_1 <- 10^(initial_parameters[5])
-  care_rate_df_1 <- data.frame(broad_age = rep(x = Broad_Ages_Names, times = 2),
+  care_rate_df_1 <- data.frame(broad_age = rep(x = List_Broad_Age_Groups_Names, times = 2),
                                risk_level = rep(c('low', 'high'), each = 3),
                                primary_care = initial_parameters[6:11],
                                secondary_care = initial_parameters[12:17])
@@ -83,15 +82,12 @@ run_mcmc_inference_v0 <- function(demography_input,
     
     epidemic_2 <- unique(subtype_season$subtype)[2]
     
-    
-    
-    susceptibility_vec_2 <- fcn_assign_ages(initial_parameters[2 + n_pars_per_subtype],
-                                            initial_parameters[3 + n_pars_per_subtype],
-                                            initial_parameters[4 + n_pars_per_subtype],
-                                            Age_Groups_Names)
+    susceptibility_vec_2 <- fcn_assign_ages(list_values_broad_age_group = c(initial_parameters[2 + n_pars_per_subtype],
+                                                                            initial_parameters[3 + n_pars_per_subtype],
+                                                                            initial_parameters[4 + n_pars_per_subtype]))
     
     init_infected_2 <- 10^(initial_parameters[5 + n_pars_per_subtype])
-    care_rate_df_2 <- data.frame(broad_age = rep(x = Broad_Ages_Names, times = 2),
+    care_rate_df_2 <- data.frame(broad_age = rep(x = List_Broad_Age_Groups_Names, times = 2),
                                  risk_level = rep(c('low','high'), each = 3),
                                  primary_care = initial_parameters[(6:11) + n_pars_per_subtype],
                                  secondary_care = initial_parameters[(12:17) + n_pars_per_subtype])
@@ -163,8 +159,19 @@ run_mcmc_inference_v0 <- function(demography_input,
     }
     
     start_of_epidemic <- as.Date(paste0('01-09-', year(epidemic_dt$week_start[1])), format = '%d-%m-%Y')
-
+    
     if (n_subtypes == 2) {
+      
+      # vaccinated_input <- vaccinated_input
+      # subtype_input <- epidemic_1
+      # cm_input <- cm_input
+      # init_infected <- init_infected_1
+      # transmissibility <- transmissibility_1
+      # susceptibility_vec <- susceptibility_vec_1
+      # start_of_epidemic <- start_of_epidemic
+      # epid_periods_input <- epid_periods_input
+      # coverage_rates <- coverage_rates
+      # reporting_long <- reporting_long_1
       
       #### RUNNING MULTIPLE EPIDEMICS ####
       epi_data_1 <- produce_epi_data(vaccinated_input = vaccinated_input,
@@ -188,6 +195,14 @@ run_mcmc_inference_v0 <- function(demography_input,
                                      epid_periods_input = epid_periods_input,
                                      coverage_rates = coverage_rates,
                                      reporting_long = reporting_long_2)
+      
+      
+      
+      epi_data_1[[2]] %>%
+        filter(setting == "primary_care") %>%
+        left_join(reporting_rates_1, by = c("age_grp", "imd_quintile", "risk_level"))
+      
+      
       
       weekly_proportions <- epi_data_1[[1]] %>%
         dplyr::rename(c("infections_1" = "infections")) %>%

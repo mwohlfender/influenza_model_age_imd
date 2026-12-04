@@ -23,7 +23,7 @@ ages_old_names <- paste0(ages_old, '-', lead(ages_old) - 1)
 ages_old_names[length(ages_old_names)] <- '80+'
 
 ages_names <- data.table(old = ages_old_names,
-                         new = Age_Groups_Names)
+                         new = List_Age_Groups_Names)
 
 summ_matr <- summ_matr %>%
   left_join(ages_names, by = c("p_age_group" = "old")) %>%

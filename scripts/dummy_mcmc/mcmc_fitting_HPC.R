@@ -40,7 +40,7 @@ nimd <- n_distinct(imd_age_pop_reg$imd_quintile)
 
 broad_ages <- data.table(
   age_grp = age_labels, 
-  broad_age = fcn_assign_ages('children','adults','older_adults',age_labels)
+  broad_age = fcn_assign_ages(list_values_broad_age_groups = c("children", "adults", "older_adults"))
 )
 
 ## aggregate

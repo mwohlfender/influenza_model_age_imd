@@ -3,16 +3,6 @@
 ##-----------------------##
 
 
-# subtype_input <- "AH1N1"
-# init_infected <- 100
-# transmissibility <- 0.2
-# susceptibility_vec <- fcn_assign_ages(0.8,
-#                                       0.5,
-#                                       0.1,
-#                                       Age_Groups_Names)
-# start_of_epidemic <- lubridate::ymd("2023-09-01")
-
-
 produce_epi_data <- function(vaccinated_input,
                              subtype_input,
                              cm_input, 

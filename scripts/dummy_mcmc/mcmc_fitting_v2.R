@@ -34,9 +34,9 @@ contact_matrix <- contact_matrix_1000 %>%
   summarise(n = mean(n))
 
 contact_matrix$p_age_group <- factor(contact_matrix$p_age_group,
-                                     levels = Age_Groups_Names)
+                                     levels = List_Age_Groups_Names)
 contact_matrix$c_age_group <- factor(contact_matrix$c_age_group,
-                                     levels = Age_Groups_Names)
+                                     levels = List_Age_Groups_Names)
 
 ## ENSURE ALL POP ORDERS ARE IMD THEN AGE
 contact_matrix <- contact_matrix %>% 
@@ -61,7 +61,7 @@ pc_cm <- expand_contact_matrix(per_cap_matrix_45)
 ng <- nrow(per_cap_matrix_45)
 ndim <- nrow(pc_cm)
 if (!all.equal(2*ng, ndim)){warning('dimensions not adding up')}
-if (!all.equal(2*N_IMD*N_AGE, ndim)){warning('dimensions not adding up')}
+if (!all.equal(2*N_IMD_Groups*N_Age_Groups, ndim)){warning('dimensions not adding up')}
 
 ## SUBTYPE-SEASONS
 subtype_seasons <- readRDS(.args[4])
@@ -158,7 +158,7 @@ mcmc_parallel <- function(i) {
   
   vaccinated_data_seasonal <- vaccinated_data_seasonal %>% 
     filter(start_of_season == year_i) %>% 
-    mutate(age_grp = factor(age_grp, levels = Age_Groups_Names)) %>%
+    mutate(age_grp = factor(age_grp, levels = List_Age_Groups_Names)) %>%
     arrange(subtype, desc(risk_level), imd_quintile, age_grp)
   
   vaccinated_data_seasonal_no_rep <- vaccinated_data_seasonal %>% 
@@ -166,7 +166,7 @@ mcmc_parallel <- function(i) {
   
   ## should be ordered by IMD then age
   if(vaccinated_data_seasonal$imd_quintile[2] != 1){warning('vaccinated_data_seasonal in wrong order')}
-  if(vaccinated_data_seasonal$age_grp[2] != Age_Groups_Names[2]){warning('vaccinated_data_seasonal in wrong order')}
+  if(vaccinated_data_seasonal$age_grp[2] != List_Age_Groups_Names[2]){warning('vaccinated_data_seasonal in wrong order')}
   
   demography <- vaccinated_data_seasonal_no_rep %>% 
     mutate(population = pop) %>% 
